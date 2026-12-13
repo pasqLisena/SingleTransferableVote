@@ -8,6 +8,11 @@ const ITALIAN_RANK_ORDER = new Map([
     ['terza scelta', 3],
     ['quarta scelta', 4],
     ['quinta scelta', 5],
+    ['sesta scelta', 6],
+    ['settima scelta', 7],
+    ['ottava scelta', 8],
+    ['nona scelta', 9],
+    ['decima scelta', 10],
 ]);
 
 function parsePreferenceRank(answer) {

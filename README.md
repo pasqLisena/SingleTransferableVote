@@ -14,6 +14,23 @@ npm install
 npm test
 ```
 
+## Run STV with available number of places
+
+Choose the number of available places as the first argument:
+
+```bash
+npm run stv -- 2
+```
+
+The command uses
+`data/Consultazione_ Elezioni Amministrative Roma 2027 (Responses) - Form Responses 1.csv`
+by default. You can also provide another vote file and, optionally, a token
+file:
+
+```bash
+npm run stv -- 2 "path/to/votes.csv" "path/to/tokens.csv"
+```
+
 ## Web app (GitHub Pages)
 
 The web app UI is in `docs/` and uses shared logic from `src/` (no duplicated vote model code).

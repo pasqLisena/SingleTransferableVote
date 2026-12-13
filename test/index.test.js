@@ -65,6 +65,19 @@ test('processVotes processes STV questions', () => {
         assert.equal(vt.length, 341);
 });
 
+test('importVotes parses all ranked choices from the Roma 2027 file', () => {
+        const votes = importVotes(
+                'data/Consultazione_ Elezioni Amministrative Roma 2027 (Responses) - Form Responses 1.csv'
+        );
+        const stvAnswer = Object.values(votes[0].questions).find(
+                (answer) => typeof answer?.getCandidates === 'function'
+        );
+
+        assert.equal(stvAnswer.getCandidates().length, 7);
+        assert.equal(stvAnswer.getCandidates()[5], 'Casa Riformista');
+        assert.equal(stvAnswer.getCandidates()[6], 'Demos');
+});
+
 test('parseVotes skips questions marked as disabled', () => {
         const rows = [
                 {
