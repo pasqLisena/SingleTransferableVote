@@ -76,8 +76,9 @@ function countVotesFPTP(votes, question, verbalize) {
     }
 
     verbalize(`Conteggio dei voti per la domanda "${question}":`);
+    const total = Object.values(voteCounts).reduce((sum, count) => sum + count, 0);
     for (const [answer, count] of Object.entries(voteCounts)) {
-        verbalize(`- ${answer}: ${count} vot${count === 1 ? 'o' : 'i'}`);
+        verbalize(`- ${answer}: ${count} vot${count === 1 ? 'o' : 'i'}`, false, { count, total });
     }
 }
 
@@ -156,7 +157,11 @@ function processVotesSTV(
         for (const [candidate, candidatePreferences] of Object.entries(candidates)) {
             const totalWeight = candidatePreferences.reduce((sum, pref) => sum + pref.weight, 0);
             roundCounts[candidate] = totalWeight;
-            verbalize(`Candidato: ${candidate}, Voti: ${(Math.round(totalWeight * 100) / 100).toFixed(2)}`);
+        }
+
+        const roundTotal = Object.values(roundCounts).reduce((sum, count) => sum + count, 0);
+        for (const [candidate, count] of Object.entries(roundCounts)) {
+            verbalize(`Candidato: ${candidate}, Voti: ${(Math.round(count * 100) / 100).toFixed(2)}`, false, { count, total: roundTotal });
         }
 
         const seatsLeft = numSeats - electedCandidates.length;

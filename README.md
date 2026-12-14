@@ -51,6 +51,7 @@ Features:
 - Let users edit question type and STV seat count before processing
 - Optionally generate a full STV ranking by simulating every seat count
 - Print plain verbalization output lines
+- Show percentages for nonblank FPTP answers and active weighted votes in each STV round
 - Toggle verbose lines on/off
 
 ### Publish steps
