@@ -21,7 +21,14 @@ function formatWebVerbalization(message, result) {
     }
 
     const percentage = result.total > 0 ? (result.count / result.total) * 100 : 0;
-    return `${message} (${percentage.toFixed(2)}%)`;
+    if (result.nonAbstentionTotal === undefined) {
+        return `${message} (${percentage.toFixed(2)}%)`;
+    }
+
+    const percentageWithoutAbstentions = !result.isAbstention && result.nonAbstentionTotal > 0
+        ? (result.count / result.nonAbstentionTotal) * 100
+        : 0;
+    return `${message} (${percentage.toFixed(2)}% sul totale, ${percentageWithoutAbstentions.toFixed(2)}% senza astensioni)`;
 }
 
 function parsePreferenceRank(answer) {

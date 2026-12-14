@@ -2,6 +2,11 @@ import STVote from './STVote.js';
 import { timestampToDate } from './utils.js';
 
 const TOKEN_FORMAT_REGEX = /^[A-Za-z0-9_-]{43}$/;
+const ABSTENTION_LABELS = new Set(['astensione', 'mi astengo']);
+
+function isAbstentionLabel(label) {
+    return ABSTENTION_LABELS.has(String(label).trim().toLowerCase());
+}
 
 function selectValidVotesFromVotes(votes, options = {}) {
     const {
@@ -77,8 +82,15 @@ function countVotesFPTP(votes, question, verbalize) {
 
     verbalize(`Conteggio dei voti per la domanda "${question}":`);
     const total = Object.values(voteCounts).reduce((sum, count) => sum + count, 0);
+    const nonAbstentionTotal = Object.entries(voteCounts)
+        .filter(([answer]) => !isAbstentionLabel(answer))
+        .reduce((sum, [, count]) => sum + count, 0);
     for (const [answer, count] of Object.entries(voteCounts)) {
-        verbalize(`- ${answer}: ${count} vot${count === 1 ? 'o' : 'i'}`, false, { count, total });
+        verbalize(
+            `- ${answer}: ${count} vot${count === 1 ? 'o' : 'i'}`,
+            false,
+            { count, total, nonAbstentionTotal, isAbstention: isAbstentionLabel(answer) }
+        );
     }
 }
 
@@ -160,8 +172,20 @@ function processVotesSTV(
         }
 
         const roundTotal = Object.values(roundCounts).reduce((sum, count) => sum + count, 0);
+        const nonAbstentionTotal = Object.entries(roundCounts)
+            .filter(([candidate]) => !isAbstentionLabel(candidate))
+            .reduce((sum, [, count]) => sum + count, 0);
         for (const [candidate, count] of Object.entries(roundCounts)) {
-            verbalize(`Candidato: ${candidate}, Voti: ${(Math.round(count * 100) / 100).toFixed(2)}`, false, { count, total: roundTotal });
+            verbalize(
+                `Candidato: ${candidate}, Voti: ${(Math.round(count * 100) / 100).toFixed(2)}`,
+                false,
+                {
+                    count,
+                    total: roundTotal,
+                    nonAbstentionTotal,
+                    isAbstention: isAbstentionLabel(candidate),
+                }
+            );
         }
 
         const seatsLeft = numSeats - electedCandidates.length;
