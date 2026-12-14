@@ -1,6 +1,6 @@
 import * as xlsx from 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm';
 import { selectValidVotesFromVotes, processVotes as processVotesShared } from '../src/processing.js';
-import { guessSeatCount, proposeConfig, parseVotes } from '../src/webAppHelpers.js';
+import { formatWebVerbalization, guessSeatCount, proposeConfig, parseVotes } from '../src/webAppHelpers.js';
 
 const state = {
   rows: [],
@@ -19,8 +19,8 @@ const elements = {
   output: document.querySelector('#output'),
 };
 
-function verbalize(message, verbose = false) {
-  state.verbalization.push({ message, verbose });
+function verbalize(message, verbose = false, result) {
+  state.verbalization.push({ message: formatWebVerbalization(message, result), verbose });
 }
 
 function resetVerbalization() {

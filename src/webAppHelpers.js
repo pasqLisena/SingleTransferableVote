@@ -15,6 +15,15 @@ const ITALIAN_RANK_ORDER = new Map([
     ['decima scelta', 10],
 ]);
 
+function formatWebVerbalization(message, result) {
+    if (!result) {
+        return message;
+    }
+
+    const percentage = result.total > 0 ? (result.count / result.total) * 100 : 0;
+    return `${message} (${percentage.toFixed(2)}%)`;
+}
+
 function parsePreferenceRank(answer) {
     if (!answer) {
         return null;
@@ -130,6 +139,7 @@ function parseVotes(rows, config) {
 }
 
 export {
+    formatWebVerbalization,
     guessSeatCount,
     proposeConfig,
     parseVotes,
