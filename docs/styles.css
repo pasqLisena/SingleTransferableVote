@@ -267,6 +267,8 @@ button:disabled {
 
 pre {
   margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   max-height: 50vh;
   overflow: auto;
   border-radius: 8px;
