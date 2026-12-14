@@ -81,22 +81,57 @@ function countVotesFPTP(votes, question, verbalize) {
     }
 }
 
-function processVotesSTV(votes, question, numSeats, verbalize) {
+function getCandidates(votes, question) {
+    const candidates = [];
+    const seen = new Set();
+
+    for (const vote of votes) {
+        const preference = vote.questions[question];
+        if (!(preference instanceof STVote)) {
+            continue;
+        }
+
+        for (const candidate of preference.getCandidates()) {
+            if (!seen.has(candidate)) {
+                seen.add(candidate);
+                candidates.push(candidate);
+            }
+        }
+    }
+
+    return candidates;
+}
+
+function getFreshPreferences(votes, question) {
+    return votes
+        .filter((vote) => vote.questions[question] instanceof STVote)
+        .map((vote) => STVote.fromPreferences(vote.questions[question].getCandidates()));
+}
+
+function processVotesSTV(
+    votes,
+    question,
+    numSeats,
+    verbalize,
+    chooseTiedCandidate = (candidateNames) =>
+        candidateNames[Math.floor(Math.random() * candidateNames.length)]
+) {
     verbalize(`Posti da assegnare : ${numSeats}`);
 
     const totalVotes = votes.length;
     const quota = totalVotes / (numSeats + 1);
     verbalize(`Quota da raggiungere : ${quota}`);
 
+    const initialCandidates = getCandidates(votes, question);
     const candidates = {};
-    votes[0].questions[question].getCandidates().forEach((candidate) => {
+    initialCandidates.forEach((candidate) => {
         candidates[candidate] = [];
     });
 
     verbalize(`Candidati iniziali : ${Object.keys(candidates).join(', ')}`);
 
     let electedCandidates = [];
-    const preferences = votes.map((vote) => vote.questions[question]);
+    const preferences = getFreshPreferences(votes, question);
 
     for (let round = 1; round <= 100; round += 1) {
         verbalize(`\n--- Round ${round} ---`);
@@ -124,9 +159,17 @@ function processVotesSTV(votes, question, numSeats, verbalize) {
             verbalize(`Candidato: ${candidate}, Voti: ${(Math.round(totalWeight * 100) / 100).toFixed(2)}`);
         }
 
-        const currentElectedCandidates = Object.entries(roundCounts)
-            .filter(([, count]) => count >= quota)
-            .map(([candidate]) => candidate);
+        const seatsLeft = numSeats - electedCandidates.length;
+        const remainingCandidates = Object.keys(candidates);
+        const shouldElectRemaining = remainingCandidates.length <= seatsLeft;
+        const currentElectedCandidates = (shouldElectRemaining
+            ? Object.entries(roundCounts)
+            : Object.entries(roundCounts).filter(([, count]) => count >= quota))
+            .sort(([leftCandidate, leftCount], [rightCandidate, rightCount]) =>
+                rightCount - leftCount || initialCandidates.indexOf(leftCandidate) - initialCandidates.indexOf(rightCandidate)
+            )
+            .map(([candidate]) => candidate)
+            .slice(0, seatsLeft);
 
         electedCandidates = electedCandidates.concat(currentElectedCandidates);
 
@@ -138,7 +181,10 @@ function processVotesSTV(votes, question, numSeats, verbalize) {
                 verbalize(`- ${elected} con ${roundCounts[elected]} voti (+${(Math.round(overflow * 100) / 100).toFixed(2)} sulla quota)`);
 
                 candidates[elected].forEach((preference) => {
-                    preference.redistribute(overflow / Math.max(candidates[elected].length, 1), electedCandidates);
+                    const transferFactor = roundCounts[elected] > 0
+                        ? overflow / roundCounts[elected]
+                        : 0;
+                    preference.redistribute(transferFactor, electedCandidates);
                 });
 
                 verbalize(
@@ -156,7 +202,7 @@ function processVotesSTV(votes, question, numSeats, verbalize) {
                 .filter(([, count]) => count === minVotes)
                 .map(([candidate]) => candidate);
 
-            const eliminatedCandidate = candidatesWithMinVotes[Math.floor(Math.random() * candidatesWithMinVotes.length)];
+            const eliminatedCandidate = chooseTiedCandidate(candidatesWithMinVotes);
             verbalize(`Candidato eliminato: ${eliminatedCandidate} con ${roundCounts[eliminatedCandidate]} voti`);
 
             candidates[eliminatedCandidate].forEach((preference) => {
@@ -171,6 +217,42 @@ function processVotesSTV(votes, question, numSeats, verbalize) {
             break;
         }
     }
+
+    return electedCandidates;
+}
+
+function processFullRanking(votes, question, verbalize) {
+    const candidates = getCandidates(votes, question);
+    const ranking = [];
+    const rankedCandidates = new Set();
+
+    for (let seats = 1; seats <= candidates.length; seats += 1) {
+        const electedCandidates = processVotesSTV(
+            votes,
+            question,
+            seats,
+            () => {},
+            (tiedCandidates) => tiedCandidates[0]
+        );
+
+        for (const candidate of electedCandidates) {
+            if (!rankedCandidates.has(candidate)) {
+                rankedCandidates.add(candidate);
+                ranking.push(candidate);
+            }
+        }
+    }
+
+    for (const candidate of candidates) {
+        if (!rankedCandidates.has(candidate)) {
+            ranking.push(candidate);
+        }
+    }
+
+    verbalize('Classifica completa STV:');
+    ranking.forEach((candidate, index) => {
+        verbalize(`${index + 1}. ${candidate}`);
+    });
 }
 
 function processVotes(votes, options = {}) {
@@ -180,6 +262,7 @@ function processVotes(votes, options = {}) {
 
     const {
         seatsByQuestion = {},
+        fullRankingByQuestion = {},
         verbalize = () => {},
         guessSeatCount = (question) => (question.toLowerCase().includes('consiglier') ? 3 : 1),
     } = options;
@@ -191,6 +274,9 @@ function processVotes(votes, options = {}) {
             verbalize(`\n\n** Elaborazione del voto per la domanda STV: ${question} **`);
             const numSeats = seatsByQuestion[question] || guessSeatCount(question);
             processVotesSTV(votes, question, numSeats, verbalize);
+            if (fullRankingByQuestion[question]) {
+                processFullRanking(votes, question, verbalize);
+            }
         } else {
             verbalize(`\n\n** Elaborazione del voto per la domanda a maggioranza: ${question} **`);
             countVotesFPTP(votes, question, verbalize);

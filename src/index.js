@@ -77,9 +77,10 @@ function selectValidVotes(votefile, tokenfile = null) {
     });
 }
 
-function processVotes(votes, seatsByQuestion = {}) {
+function processVotes(votes, seatsByQuestion = {}, fullRankingByQuestion = {}) {
     return processVotesShared(votes, {
         seatsByQuestion,
+        fullRankingByQuestion,
         verbalize,
     });
 }

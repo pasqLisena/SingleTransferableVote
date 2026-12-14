@@ -61,6 +61,7 @@ function renderConfigEditor() {
         <th>Question</th>
         <th>Type</th>
         <th>Seats</th>
+        <th>Full ranking</th>
         <th>Columns used</th>
       </tr>
     </thead>
@@ -86,6 +87,7 @@ function renderConfigEditor() {
     typeSelect.addEventListener('change', () => {
       question.type = typeSelect.value;
       seatsInput.disabled = question.type !== 'STV';
+      fullRankingInput.disabled = question.type !== 'STV';
     });
     typeCell.append(typeSelect);
 
@@ -101,11 +103,25 @@ function renderConfigEditor() {
     });
     seatsCell.append(seatsInput);
 
+    const fullRankingCell = document.createElement('td');
+    const fullRankingInput = document.createElement('input');
+    fullRankingInput.type = 'checkbox';
+    fullRankingInput.checked = Boolean(question.fullRanking);
+    fullRankingInput.disabled = question.type !== 'STV';
+    fullRankingInput.setAttribute(
+      'aria-label',
+      `Create a full ranking for ${question.text}`
+    );
+    fullRankingInput.addEventListener('change', () => {
+      question.fullRanking = fullRankingInput.checked;
+    });
+    fullRankingCell.append(fullRankingInput);
+
     const columnsCell = document.createElement('td');
     columnsCell.className = 'code';
     columnsCell.textContent = question.columns.map((entry) => entry.key).join(' | ');
 
-    tr.append(questionCell, typeCell, seatsCell, columnsCell);
+    tr.append(questionCell, typeCell, seatsCell, fullRankingCell, columnsCell);
     tbody.append(tr);
   });
 
@@ -209,9 +225,15 @@ async function onProcess() {
         .filter((question) => question.type === 'STV')
         .map((question) => [question.text, question.seats || 1])
     );
+    const fullRankingByQuestion = Object.fromEntries(
+      state.config.questions
+        .filter((question) => question.type === 'STV')
+        .map((question) => [question.text, Boolean(question.fullRanking)])
+    );
 
     processVotesShared(validVotes, {
       seatsByQuestion,
+      fullRankingByQuestion,
       verbalize,
       guessSeatCount,
     });

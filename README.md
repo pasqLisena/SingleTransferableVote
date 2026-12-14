@@ -22,6 +22,13 @@ Choose the number of available places as the first argument:
 npm run stv -- 2
 ```
 
+Add `--full-ranking` to run silent simulations for every possible seat count
+and append a consolidated ranking:
+
+```bash
+npm run stv -- 2 --full-ranking
+```
+
 The command uses
 `data/Consultazione_ Elezioni Amministrative Roma 2027 (Responses) - Form Responses 1.csv`
 by default. You can also provide another vote file and, optionally, a token
@@ -42,6 +49,7 @@ Features:
 - Upload optional token file (`.csv` or `.txt`)
 - Auto-detect configuration (token/timestamp + STV/FPTP questions)
 - Let users edit question type and STV seat count before processing
+- Optionally generate a full STV ranking by simulating every seat count
 - Print plain verbalization output lines
 - Toggle verbose lines on/off
 

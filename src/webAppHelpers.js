@@ -86,6 +86,7 @@ function proposeConfig(rows) {
             text,
             type: isLikelyStv ? 'STV' : 'FPTP',
             seats: guessSeatCount(text),
+            fullRanking: false,
             columns,
         };
     });

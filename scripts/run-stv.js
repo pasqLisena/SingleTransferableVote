@@ -13,12 +13,14 @@ const DEFAULT_VOTES_FILE = path.join(
     'Consultazione_ Elezioni Amministrative Roma 2027 (Responses) - Form Responses 1.csv'
 );
 
+const argumentsList = process.argv.slice(2);
+const fullRanking = argumentsList.includes('--full-ranking');
 const [seatsArgument, votesFileArgument = DEFAULT_VOTES_FILE, tokensFileArgument] =
-    process.argv.slice(2);
+    argumentsList.filter((argument) => argument !== '--full-ranking');
 const seats = Number.parseInt(seatsArgument, 10);
 
 if (!seatsArgument || String(seats) !== seatsArgument || seats < 1) {
-    console.error('Usage: npm run stv -- <seats> [votes.csv] [tokens.csv]');
+    console.error('Usage: npm run stv -- <seats> [votes.csv] [tokens.csv] [--full-ranking]');
     process.exitCode = 1;
 } else {
     const votes = selectValidVotes(
@@ -41,6 +43,9 @@ if (!seatsArgument || String(seats) !== seatsArgument || seats < 1) {
     const seatsByQuestion = Object.fromEntries(
         stvQuestions.map((question) => [question, seats])
     );
+    const fullRankingByQuestion = Object.fromEntries(
+        stvQuestions.map((question) => [question, fullRanking])
+    );
 
-    processVotes(votes, seatsByQuestion);
+    processVotes(votes, seatsByQuestion, fullRankingByQuestion);
 }

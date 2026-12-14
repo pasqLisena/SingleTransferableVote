@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { importVotes, selectValidVotes, processVotes } from '../src/index.js';
+import STVote from '../src/STVote.js';
+import Vote from '../src/Vote.js';
+import { processVotes as processVotesShared } from '../src/processing.js';
 import { proposeConfig, parseVotes } from '../src/webAppHelpers.js';
 
 const TOKEN_FILE = 'data/Milano/MilanoToken.csv';
@@ -96,5 +99,35 @@ test('parseVotes skips questions marked as disabled', () => {
 
         assert.equal(votes.length, 1);
         assert.deepEqual(Object.keys(votes[0].questions), ['Domanda STV']);
+});
+
+test('full ranking silently simulates every seat count', () => {
+        const question = 'Scegli i candidati';
+        const preferences = [
+                ['Alice', 'Bob', 'Carol'],
+                ['Alice', 'Carol', 'Bob'],
+                ['Alice', 'Bob', 'Carol'],
+                ['Bob', 'Alice', 'Carol'],
+                ['Carol', 'Bob', 'Alice'],
+        ];
+        const votes = preferences.map((ranking, index) => {
+                const vote = new Vote(`token-${index}`, `2026-01-0${index + 1}`);
+                vote.addQuestionAnswer(question, STVote.fromPreferences(ranking));
+                return vote;
+        });
+        const messages = [];
+
+        processVotesShared(votes, {
+                seatsByQuestion: { [question]: 2 },
+                fullRankingByQuestion: { [question]: true },
+                verbalize: (message) => messages.push(message),
+        });
+
+        const rankingStart = messages.indexOf('Classifica completa STV:');
+        const ranking = messages.slice(rankingStart + 1);
+
+        assert.ok(rankingStart > -1);
+        assert.deepEqual(ranking, ['1. Alice', '2. Bob', '3. Carol']);
+        assert.equal(messages.filter((message) => message.startsWith('Posti da assegnare')).length, 1);
 });
 

@@ -199,6 +199,10 @@ button:focus-visible {
   padding: 1rem;
 }
 
+.config-editor {
+  overflow-x: auto;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;
